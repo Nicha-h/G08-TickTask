@@ -98,17 +98,7 @@ function ProfileEdit() {
           },
         });
 
-        if (!response.ok) {
-          if (response.status === 401) {
-            localStorage.removeItem('token');
-            navigate('/login');
-            return;
-          }
-          throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        const userData = await response.json();
-        console.log('Fetched user data:', userData);
+        const userData = response.data;
 
         setUser(userData);
         setProfilePicture(userData.User_profile_icon_path || 'Men1');
@@ -118,6 +108,12 @@ function ProfileEdit() {
           email: userData.user?.User_Email || userData.User_Email || '',
         });
       } catch (err) {
+        // axios rejects on non-2xx, so auth failures land here
+        if (err.response?.status === 401) {
+          localStorage.removeItem('token');
+          navigate('/login');
+          return;
+        }
         console.error('Failed to fetch user:', err);
         alert('Failed to load profile data. Please try again.');
       } finally {
@@ -165,17 +161,11 @@ function ProfileEdit() {
         navigate('/login');
         return;
       }
-      const res = await apiClient.put('/api/users/profile', payload, {
+      await apiClient.put('/api/users/profile', payload, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(payload),
       });
-
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Profile update failed');
-      }
 
       alert('Profile updated!');
       const updatedResponse = await apiClient.get('/api/users/profile', {
@@ -184,19 +174,20 @@ function ProfileEdit() {
         },
       });
 
-      if (updatedResponse.ok) {
-        const updatedUser = await updatedResponse.json();
-        setUser(updatedUser);
-        setProfilePicture(updatedUser.User_profile_icon_path || 'Men1');
-        reset({
-          username: updatedUser.Username || '',
-          email: updatedUser.user?.User_Email || updatedUser.User_Email || '',
-        });
-      }
+      const updatedUser = updatedResponse.data;
+      setUser(updatedUser);
+      setProfilePicture(updatedUser.User_profile_icon_path || 'Men1');
+      reset({
+        username: updatedUser.Username || '',
+        email: updatedUser.user?.User_Email || updatedUser.User_Email || '',
+      });
 
       navigate('/home');
     } catch (error) {
-      console.error('Profile update failed:', error);
+      console.error(
+        'Profile update failed:',
+        error.response?.data?.error || error,
+      );
       alert('Failed to update profile');
     } finally {
       setIsUpdating(false);

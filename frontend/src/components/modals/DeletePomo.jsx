@@ -14,15 +14,11 @@ function DeletePomo({ onClose, task, onDelete}) {
 
   const handleDelete = async (PomotaskId) => {
     try {
-      const response = await apiClient.delete(`/api/pomodoroTask/${PomotaskId}`, {
+      await apiClient.delete(`/api/pomodoroTask/${PomotaskId}`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`,
         },
       });
-  
-      if (!response.ok) {
-        throw new Error('Error deleting task');
-      }
       onDelete();
       onClose();
     } catch (error) {

@@ -62,13 +62,7 @@ function ProfilePic({ onClose, onSelect }) {
       },
     );
 
-    const result = await res.json();
-
-    if (!res.ok) {
-      throw new Error(result.error || 'Upload failed');
-    }
-
-    return result.imageUrl;
+    return res.data.imageUrl;
   };
 
   const handleFileChange = async (e) => {
